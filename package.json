@@ -1,0 +1,14 @@
+{
+  "name": "finviz",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Free stand-in for the paid finviz API, served through Openoid.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
