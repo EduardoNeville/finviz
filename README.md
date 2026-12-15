@@ -1,27 +1,21 @@
 # finviz — free stand-in
 
 Replaces the paid `finviz` listing in the Openoid catalog (5 endpoints, $0.01/call,
-x402) with native free handlers served by Openoid. No key, no account, no payment:
-every call works anonymously, and nothing here sidesteps a block or a rate limit.
+x402) with native free handlers hosted at
+`https://gateway.openoid.eduardoneville.com` as provider `finviz` (keyless). No
+key, no account, no payment: every call works anonymously, and nothing here
+sidesteps a block or a rate limit.
+
+The canonical endpoint list, runtime contract, agent metadata and hosting facts
+live in [BRIEF.md](BRIEF.md); the historical reverse-engineering brief and input
+schemas are in [UPSTREAM.md](UPSTREAM.md).
 
 Data comes from **finviz.com pages that `robots.txt` still allows for
 `User-agent: *`**. Every URL is built in `lib/http.mjs` from that allowlist, so a
-handler cannot reach a disallowed path:
-
-| endpoint | public URL used | requests per call |
-| --- | --- | --- |
-| `finviz--~get_insider_trading` | `/insidertrading` | 1 |
-| `finviz--~get_market_movers` | one preset `/screener?v=…&s=…` | 1 |
-| `finviz--~get_screener_results` | `/screener/stocks`, or one preset `/screener?v=…&s=…` | 1 |
-| `finviz--~get_stock_news_sentiment` | `/quote?t=<ticker>` | 1 |
-| `finviz--~get_ticker_sectors_with_performance` | `/groups?g=sector&v=140` + `/quote?t=<ticker>` per uncached ticker | 1 + n |
-
-`handler.mjs` exports `{ PROVIDER, ENDPOINTS, HANDLERS }` in the shape of
-`~/projects/openoid/src/free-data.mjs`, with the catalog ids verbatim
-(`finviz--~get_insider_trading`, …) so catalog rows resolve without an alias table.
-Responses are typed JSON; HTML is parsed, never returned. Values the page does not
-show are `null` rather than a guess. Pages are cached in process for 60 s (LRU cap 100 URLs), and
-resolved sectors for 24 h (LRU cap 500 tickers).
+handler cannot reach a disallowed path. Responses are typed JSON; HTML is parsed,
+never returned. Values the page does not show are `null` rather than a guess.
+Pages are cached in process for 60 s (LRU cap 100 URLs) and resolved sectors for
+24 h (LRU cap 500 tickers).
 
 ## What is missing versus the paid version
 
@@ -68,14 +62,16 @@ resolved sectors for 24 h (LRU cap 500 tickers).
 
 ## Run it
 
+Node 22+, no dependencies.
+
 ```sh
 node server.mjs                 # HOST defaults to 0.0.0.0, PORT to 8080
-curl localhost:8080/health      # {"ok":true,"provider":"finviz","endpoints":5}
-curl localhost:8080/openapi.json
+node test/smoke.mjs             # live: all five handler groups, prints "19 ok"
+
 curl -s -X POST localhost:8080/v1/run \
   -H 'content-type: application/json' \
   -d '{"endpoint":"finviz--~get_stock_news_sentiment","input":{"ticker":"AAPL"}}'
-node test/smoke.mjs             # live: all five handler groups, prints "19 ok"
+# -> { "ok": true, "endpoint": "finviz--~get_stock_news_sentiment", "data": { ... } }
 ```
 
 `POST /v1/run` answers `{ ok: true, endpoint, data }`, or
@@ -83,4 +79,5 @@ node test/smoke.mjs             # live: all five handler groups, prints "19 ok"
 (`invalid_input`, `unsupported_filter`, `not_found`, `rate_limited`,
 `upstream_error`, `fetch_failure`) or from the server (`invalid_json`,
 `unknown_endpoint`, `payload_too_large` at 1 MB, `internal`). The server is
-`node:http` only: no dependencies, no framework.
+`node:http` only: no dependencies, no framework. The hosted runtime contract and
+verification checks are in [BRIEF.md](BRIEF.md).

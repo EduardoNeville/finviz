@@ -1,55 +1,52 @@
-# Contract
+# AGENTS — hosted server repo (`finviz`)
 
-You are building a **free stand-in for one paid provider**, in its own repo, to be
-served through Openoid. The parent workspace is `~/projects/openoid` — read it,
-do not edit it (except where this file says to).
+`finviz` is a hosted free stand-in for the paid `finviz` listing: a Node 22 ESM
+HTTP service (built-ins only) that the gateway at
+`https://gateway.openoid.eduardoneville.com` calls as provider `finviz`.
+`BRIEF.md` is normative for hosting, runtime and agent metadata; `UPSTREAM.md`
+holds the historical reverse-engineering brief and input schemas; `README.md`
+lists the measured gaps vs the paid listing.
 
-## What "provided through Openoid" means
+## Commands
 
-Openoid serves catalog rows by calling an upstream: `base_url + path` with a fixed
-auth scheme (`src/executor.mjs`), or by running a **native free handler** from
-`src/free-*.mjs` (`{ id, provider, name, description, input, handler }` rows plus a
-`handler({...input})` function that returns a plain object). A native handler is
-the only path that can turn scraped HTML into typed JSON, so that is what you build.
+- `node --check handler.mjs server.mjs` — syntax check every changed file
+- `node test/smoke.mjs` — live finviz.com smoke test; must exit 0 and print `19 ok`
+- `node server.mjs` — run locally (`PORT=8080 HOST=0.0.0.0`; override `PORT` to avoid clashes)
+- Contract spot check while running: `GET /health`, `GET /openapi.json`, one `POST /v1/run`
 
-## Deliverables in this repo
+## Never change
 
-1. `handler.mjs` — exports `{ PROVIDER, ENDPOINTS, HANDLERS }` in exactly the shape
-   of `~/projects/openoid/src/free-data.mjs`: `PROVIDER` is one object
-   `{ id, name, description, url, docs_url }`; `ENDPOINTS` are rows with
-   `{ id, provider, name, description, price_micros: 0, category, tags, handler, input }`
-   using the same input spec as `BRIEF.md` (keep the parameter names, tighten nothing
-   away); `HANDLERS` maps handler id → `async (input) => object`. Copy helpers from
-   `src/tools.mjs` (`fetchDoc`, `assertPublicUrl`, `htmlToText`, `ToolError`) by
-   importing them from the openoid path or reimplementing them locally — no npm deps.
-2. `server.mjs` — Node 22 built-ins only. `GET /health`, `GET /openapi.json`,
-   `POST /v1/run {endpoint, input}` → `{ ok, endpoint, data }` or `{ ok:false, error:{code,message} }`.
-3. `test/smoke.mjs` — `node test/smoke.mjs`, exits 0, prints `N ok`. It must hit
-   the live origin at least once per handler group and assert the shape, not just
-   the status code.
-4. `README.md` — what it replaces, what is missing versus the paid version, and how
-   to run it.
+- Endpoint ids. The repo keys are `finviz--~<operation>`; canonical ids drop the
+  `~` (`finviz--get_insider_trading`) and are resolved by the gateway. Keep both
+  spellings stable, and keep provider id `finviz`.
+- Input field names (`min_value`, `mover_type`, `filters`, `ticker`, `tickers`),
+  types and validation semantics (`ENDPOINTS[].input`).
+- Response envelope: `POST /v1/run` → `{ok:true,endpoint,data}` or
+  `{ok:false,error:{code,message}}`; `/health` and `/openapi.json` shapes in `BRIEF.md`.
+- The upstream allowlist in `lib/http.mjs`. `finviz.com/robots.txt` disallows
+  arbitrary `/screener?*`, `/export`, `/grp_export` and `/chart`; never add a path
+  outside the allowlist or bypass a block, CAPTCHA or paywall.
 
 ## Rules
 
-- **No credentials, no payment.** Every call must work anonymously. If a source now
-  needs a key, find the public alternative and say so.
-- **No bypassing protection.** No CAPTCHA solving, no stealth browsers, no proxy
-  rotation, no forged sessions. If `robots.txt` disallows the path for `*`, do not
-  scrape it: pick the documented free source (e.g. SEC EDGAR for Form 4) or report
-  the gap in the README.
-- Respect rate limits: one request per handler call, a descriptive User-Agent, and
-  a caching layer if the smoke test needs more than a handful of calls.
-- Return typed data, never raw HTML. Drop fields you cannot verify rather than
-  guessing. An empty list is a valid answer; a wrong field is not.
-- Keep the input parameter names from `BRIEF.md` so Openoid's catalog rows and the
-  published schema keep matching.
+- Node 22 built-ins only: no npm dependencies, no build step, ESM.
+- One upstream page per handler call (sectors: 1 sector page + 1 quote page per
+  uncached ticker, 4 in parallel). Keep the page cache bounded (60 s TTL, LRU 100)
+  and the sector cache bounded (24 h, LRU 500).
+- Typed JSON only: parse HTML, never return it; a value the page does not show is
+  `null`, never guessed. Keep the descriptive User-Agent.
+- New endpoint: add `endpoints/…mjs`, wire it in `handler.mjs`, add its table row
+  to `BRIEF.md` and its assertions to `test/smoke.mjs`.
 
-## Swarm
+## Where facts live
 
-Use `subagent` with a workflow: `parallel` children, **one per endpoint group**
-(group the endpoints in `BRIEF.md` by what they fetch — quote, earnings, screener …),
-each child writing its handler into this repo, then one child to reconcile into a
-single `handler.mjs`, write `server.mjs` + `test/smoke.mjs`, and run the smoke test.
-Keep children from editing the same file at once: children may only write
-`endpoints/<handler-id>.mjs`, the reconciler owns `handler.mjs`.
+- `BRIEF.md` — identity, agent metadata, endpoint table, runtime contract, upstream, hosting, verification
+- `UPSTREAM.md` — paid listing spec, origin probing, input schemas
+- `README.md` — what it replaces, how to run/smoke, measured gaps vs paid
+- `test/smoke.mjs` — the live assertions; `lib/http.mjs` — robots allowlist, cache, parsing
+
+## Done
+
+- `node --check` passes on changed files
+- `node test/smoke.mjs` exits 0 and prints `19 ok` (live origin)
+- `git status` is clean and the commit message names the change
