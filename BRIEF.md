@@ -45,6 +45,7 @@ description; input schemas live in `UPSTREAM.md` and the gateway `/v1/inspect`).
 
 - host: `https://finviz.com` (HTML pages only; no keyless JSON API)
 - UA: `OpenoidFinviz/0.1 (+https://openoid.eduardoneville.com)`
+- fetch guard: each hop resolves and validates the hostname once (private/loopback/link-local/CGNAT/metadata/multicast and IPv4-mapped IPv6 → `blocked_path`), pins the connection to that IP, and revalidates every redirect `Location` (max 5 redirects); responses are decompressed (gzip/deflate/br) and stream-capped at 8 MB decoded bytes
 - robots/ToS: `robots.txt` for `User-agent: *` allows only the pages in the `lib/http.mjs` allowlist — `/quote?t=<ticker>`, `/stock?t=<ticker>`, `/insidertrading`, `/groups?g=sector&v=140`, `/screener/stocks`, and the 18 preset screener URLs. Arbitrary `/screener?*`, `/export`, `/grp_export` and `/chart` are disallowed; `lib/http.mjs` rejects any other path with `blocked_path`. Finviz's terms still apply to the data; no resale.
 - quirks: preset lists render 5 rows, the default screener page 20; `min_value` filters insider rows by the Value column; ticker class shares normalize from `BRK.B` to `BRK-B`; news sentiment is a keyword count, not a model; timestamps are US-Eastern page rendering with no offset; `filters` accepts preset names/codes only (`ta_topgainers`, `topgainers`, `s=ta_topgainers`, …) and rejects arbitrary filter codes with `unsupported_filter`
 
