@@ -12,7 +12,7 @@ lists the measured gaps vs the paid listing.
 - `node --check handler.mjs server.mjs` — syntax check every changed file
 - `node test/cache.mjs` — offline: page cache LRU bound and single-flight
 - `node test/ssrf.mjs` — offline: allowlist and SSRF guards
-- `node test/timeout.mjs` — offline: upstream fetch and handler timeouts
+- `node test/timeout.mjs` — offline: handler and sectors timeout budget
 - `node test/contract.mjs` — offline: `/health`, `/openapi.json` and `/v1/run` contract
 - `node test/smoke.mjs` — live finviz.com smoke test; must exit 0 and print `19 ok`
 - `node server.mjs` — run locally (`PORT=8080 HOST=0.0.0.0`; override `PORT` to avoid clashes)
