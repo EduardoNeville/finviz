@@ -1,6 +1,6 @@
 # finviz — hosted server brief
 
-Brief v1, 2026-12-15. Hosted server `finviz` in the shared `openoid-servers` image, registered at `https://gateway.openoid.eduardoneville.com` as provider `finviz` (keyless).
+Brief v1, 2026-12-15. Hosted server `finviz` in the shared `openoid-servers` image, registered at `https://gateway.openoid.dev` as provider `finviz` (keyless).
 
 ## Identity
 
@@ -54,10 +54,10 @@ None. Keyless; no API key or account.
 
 ## Hosting
 
-- compose service `finviz` in `openoid-gateway/deploy/docker-compose.yml` (project `openoid-gateway`); internal port `8080`; shared image `ghcr.io/eduardoneville/openoid-servers` (built from `deploy/Dockerfile.servers`, Node built-ins only)
+- compose service `finviz` in `openoid-gateway/deploy/docker-compose.yml` (project `openoid-gateway`); internal port `8080`; image tag `ghcr.io/eduardoneville/openoid-servers:${OPENOID_GW_TAG:-latest}`, built locally on the runner from `deploy/Dockerfile.servers` (Node built-ins only, never pushed to a registry)
 - container healthcheck: `GET /health` every 15 s (Dockerfile `HEALTHCHECK`); limits 192 MB RAM / 0.5 CPU; restart `unless-stopped`; no host port published, reachable only on `openoid-gw-net`
-- gateway route `https://gateway.openoid.eduardoneville.com` as provider `finviz`, keyless; registered from the generated registry at boot
-- deploy/update: push the updated submodule commit to `openoid-gateway` `main`; CI rebuilds the image and runs `docker compose up -d`
+- gateway route `https://gateway.openoid.dev` as provider `finviz`, keyless; registered from the generated registry at boot
+- deploy/update: push the updated submodule commit to `openoid-gateway` `main`; CI builds the images locally and runs `docker compose up -d --wait`
 
 ## Verification
 

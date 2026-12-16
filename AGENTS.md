@@ -2,7 +2,7 @@
 
 `finviz` is a hosted free stand-in for the paid `finviz` listing: a Node 22 ESM
 HTTP service (built-ins only) that the gateway at
-`https://gateway.openoid.eduardoneville.com` calls as provider `finviz`.
+`https://gateway.openoid.dev` calls as provider `finviz`.
 `BRIEF.md` is normative for hosting, runtime and agent metadata; `UPSTREAM.md`
 holds the historical reverse-engineering brief and input schemas; `README.md`
 lists the measured gaps vs the paid listing.
@@ -10,6 +10,10 @@ lists the measured gaps vs the paid listing.
 ## Commands
 
 - `node --check handler.mjs server.mjs` — syntax check every changed file
+- `node test/cache.mjs` — offline: page cache LRU bound and single-flight
+- `node test/ssrf.mjs` — offline: allowlist and SSRF guards
+- `node test/timeout.mjs` — offline: upstream fetch and handler timeouts
+- `node test/contract.mjs` — offline: `/health`, `/openapi.json` and `/v1/run` contract
 - `node test/smoke.mjs` — live finviz.com smoke test; must exit 0 and print `19 ok`
 - `node server.mjs` — run locally (`PORT=8080 HOST=0.0.0.0`; override `PORT` to avoid clashes)
 - Contract spot check while running: `GET /health`, `GET /openapi.json`, one `POST /v1/run`
@@ -43,7 +47,7 @@ lists the measured gaps vs the paid listing.
 - `BRIEF.md` — identity, agent metadata, endpoint table, runtime contract, upstream, hosting, verification
 - `UPSTREAM.md` — paid listing spec, origin probing, input schemas
 - `README.md` — what it replaces, how to run/smoke, measured gaps vs paid
-- `test/smoke.mjs` — the live assertions; `lib/http.mjs` — robots allowlist, cache, parsing
+- `test/smoke.mjs` — the live assertions; `test/cache.mjs`, `test/ssrf.mjs`, `test/timeout.mjs`, `test/contract.mjs` — the offline suites; `lib/http.mjs` — robots allowlist, cache, parsing
 
 ## Done
 
