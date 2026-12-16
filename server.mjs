@@ -8,7 +8,7 @@ import { ENDPOINTS, HANDLERS, PROVIDER } from './handler.mjs';
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const BODY_LIMIT = 1024 * 1024;
-const HANDLER_TIMEOUT_MS = 30_000;
+export const HANDLER_TIMEOUT_MS = 22_000;
 const RUN_NOTE = 'Runtime entry point: POST /v1/run { endpoint, input }. The x-endpoints extension lists each endpoint input schema.';
 
 const send = (res, status, body) => {

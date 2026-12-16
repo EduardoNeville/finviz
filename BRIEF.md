@@ -37,8 +37,8 @@ description; input schemas live in `UPSTREAM.md` and the gateway `/v1/inspect`).
 - `GET /health` → `{"ok":true,"provider":"finviz","endpoints":5}`
 - `GET /openapi.json` → OpenAPI 3.1; one `POST /v1/run` path with the endpoint `enum`, per-endpoint input schemas in the `x-endpoints` extension
 - `POST /v1/run` `{"endpoint":"<id>","input":{…}}` → `200 {"ok":true,"endpoint":"<id>","data":{…}}` or `{"ok":false,"error":{"code","message"}}`. The server's own keys are the raw repo ids (`finviz--~get_insider_trading`); the gateway accepts canonical and raw ids and sends the raw repo id to the backend.
-- status map: `400 invalid_json` (bad body/input), `404 unknown_endpoint`, `404 not_found` (unknown route), `405 method_not_allowed`, `413 payload_too_large` (body > 1 MB), `422` any handler `ToolError` code (`invalid_input`, `unsupported_filter`, `blocked_path`, `not_found`, `rate_limited`, `upstream_error`, `upstream_invalid`, `fetch_failure`), `500 internal` (handler crash or 30 s handler timeout)
-- body limit 1 MB; handler timeout 30 s; upstream fetch timeout 20 s
+- status map: `400 invalid_json` (bad body/input), `404 unknown_endpoint`, `404 not_found` (unknown route), `405 method_not_allowed`, `413 payload_too_large` (body > 1 MB), `422` any handler `ToolError` code (`invalid_input`, `unsupported_filter`, `blocked_path`, `not_found`, `rate_limited`, `upstream_error`, `upstream_invalid`, `fetch_failure`), `500 internal` (handler crash or 22 s handler timeout)
+- body limit 1 MB; handler timeout 22 s; upstream fetch timeout 20 s; `get_ticker_sectors_with_performance` fan-out deadline 20 s (rejects with `fetch_failure` when the budget is exhausted)
 - pacing/cache: 60 s in-process HTML page cache, LRU cap 100 URLs, single-flight per URL; resolved sectors cached 24 h, LRU cap 500 tickers. One upstream page per handler call except `get_ticker_sectors_with_performance` (1 sector page + 1 quote page per uncached ticker, 4 in parallel)
 
 ## Upstream

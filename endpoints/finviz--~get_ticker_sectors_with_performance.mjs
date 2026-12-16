@@ -4,6 +4,7 @@
 import { ToolError, attr, fetchHtml, num, rowCells, tableRows, text, validTicker } from '../lib/http.mjs';
 
 export const id = 'finviz--~get_ticker_sectors_with_performance';
+export const SECTORS_DEADLINE_MS = 20_000;
 
 const GROUPS_PATH = '/groups?g=sector&v=140';
 const CACHE_TTL = 24 * 60 * 60 * 1000;
@@ -89,25 +90,34 @@ export async function run({ tickers } = {}) {
   if (!wanted.length) throw new ToolError('invalid_input', 'tickers is required (comma-separated, 1-100)');
   if (wanted.length > 100) throw new ToolError('invalid_input', 'at most 100 tickers per call');
 
-  const perfPromise = fetchHtml(GROUPS_PATH).then(sectorPerformance);
-  const sectors = new Map();
-  await mapLimit([...new Set(wanted.map((w) => w.ticker_normalized))], CONCURRENCY, async (t) => {
-    const hit = sectorCache.get(t);
-    if (hit && Date.now() - hit.at < CACHE_TTL) {
-      setSector(t, hit.sector); // refresh LRU position
-      return void sectors.set(t, hit.sector);
-    }
-    let sector = null;
-    try {
-      sector = quoteSector(await fetchHtml('/quote?t=' + t));
-    } catch (err) {
-      if (err?.code !== 'not_found') throw err; // unknown ticker => 404 => unresolved, not an error
-    }
-    setSector(t, sector);
-    sectors.set(t, sector);
-  });
+  const deadline = Date.now() + SECTORS_DEADLINE_MS;
+  const fetchBudgeted = (path) => {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new ToolError('fetch_failure', 'upstream timeout budget exhausted');
+    return fetchHtml(path, { timeoutMs: Math.min(20_000, remaining) });
+  };
 
-  const perf = await perfPromise;
+  const perfPromise = fetchBudgeted(GROUPS_PATH).then(sectorPerformance);
+  const sectors = new Map();
+  const [perf] = await Promise.all([
+    perfPromise,
+    mapLimit([...new Set(wanted.map((w) => w.ticker_normalized))], CONCURRENCY, async (t) => {
+      const hit = sectorCache.get(t);
+      if (hit && Date.now() - hit.at < CACHE_TTL) {
+        setSector(t, hit.sector); // refresh LRU position
+        return void sectors.set(t, hit.sector);
+      }
+      let sector = null;
+      try {
+        sector = quoteSector(await fetchBudgeted('/quote?t=' + t));
+      } catch (err) {
+        if (err?.code !== 'not_found') throw err; // unknown ticker => 404 => unresolved, not an error
+      }
+      setSector(t, sector);
+      sectors.set(t, sector);
+    }),
+  ]);
+
   const items = wanted.map(({ ticker, ticker_normalized }) => {
     const sector = sectors.get(ticker_normalized) ?? null;
     return {
