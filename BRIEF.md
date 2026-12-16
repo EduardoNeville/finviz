@@ -62,6 +62,7 @@ None. Keyless; no API key or account.
 ## Verification
 
 - `node test/smoke.mjs` → live finviz.com, all five handler groups; prints `19 ok` (measured 2026-12-15) and exits 0
+- `node test/contract.mjs` → offline HTTP contract checks: health, openapi, envelope and status map; prints `contract ok` and exits 0
 - contract check (server running on port 8080):
   - `curl -s localhost:8080/health` → `{"ok":true,"provider":"finviz","endpoints":5}`
   - `curl -s localhost:8080/openapi.json` → OpenAPI JSON with 5 `x-endpoints` entries
