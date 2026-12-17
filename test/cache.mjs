@@ -1,14 +1,29 @@
 // Offline check of fetchHtml's single-flight and 100-URL LRU cache: no network.
 // Run with: node test/cache.mjs
 import assert from 'node:assert/strict';
+import dns from 'node:dns/promises';
+import { EventEmitter } from 'node:events';
+import https from 'node:https';
+import { Readable } from 'node:stream';
 
 let calls = 0;
 let release = null;
 let gate = null;
-globalThis.fetch = async (url) => {
+
+dns.lookup = async () => [{ address: '93.184.216.34', family: 4 }];
+https.request = (options, onResponse) => {
   calls++;
-  if (gate) await gate;
-  return new Response(`<html>${url}</html>`, { status: 200 });
+  const req = new EventEmitter();
+  req.end = () => {
+    (async () => {
+      if (gate) await gate;
+      const res = Readable.from([Buffer.from(`<html>${options.path}</html>`)]);
+      res.statusCode = 200;
+      res.headers = {};
+      onResponse(res);
+    })().catch((err) => req.emit('error', err));
+  };
+  return req;
 };
 const { fetchHtml } = await import('../lib/http.mjs');
 
@@ -16,6 +31,7 @@ const { fetchHtml } = await import('../lib/http.mjs');
 gate = new Promise((resolve) => { release = resolve; });
 const first = fetchHtml('/quote?t=AAPL');
 const second = fetchHtml('/quote?t=AAPL');
+await new Promise((resolve) => setImmediate(resolve)); // let the DNS step issue the one request
 assert.equal(calls, 1, 'concurrent calls share one fetch');
 gate = null;
 release();
