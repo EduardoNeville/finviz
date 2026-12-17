@@ -2,7 +2,7 @@
 
 Replaces the paid `finviz` listing in the Openoid catalog (5 endpoints, $0.01/call,
 x402) with native free handlers hosted at
-`https://gateway.openoid.eduardoneville.com` as provider `finviz` (keyless). No
+`https://gateway.openoid.dev` as provider `finviz` (keyless). No
 key, no account, no payment: every call works anonymously, and nothing here
 sidesteps a block or a rate limit.
 
@@ -76,8 +76,9 @@ curl -s -X POST localhost:8080/v1/run \
 
 `POST /v1/run` answers `{ ok: true, endpoint, data }`, or
 `{ ok: false, error: { code, message } }` with `code` from the handler
-(`invalid_input`, `unsupported_filter`, `not_found`, `rate_limited`,
-`upstream_error`, `fetch_failure`) or from the server (`invalid_json`,
-`unknown_endpoint`, `payload_too_large` at 1 MB, `internal`). The server is
+(`invalid_input`, `unsupported_filter`, `blocked_path`, `not_found`,
+`rate_limited`, `upstream_error`, `upstream_invalid`, `fetch_failure`) or from
+the server (`invalid_json`, `unknown_endpoint`, `not_found`,
+`method_not_allowed`, `payload_too_large` at 1 MB, `internal`). The server is
 `node:http` only: no dependencies, no framework. The hosted runtime contract and
 verification checks are in [BRIEF.md](BRIEF.md).
